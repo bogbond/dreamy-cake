@@ -18,6 +18,7 @@
   "finePrint": "Final pricing depends on design, quantity and delivery.",
   "excludedPaths": [
     "/Bespoke-Order/",
+    "/Products/christmas-collection/",
     "/Thank-You/",
     "/404.html"
   ]

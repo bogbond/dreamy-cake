@@ -22,14 +22,15 @@
       "dateTo": "01-01",
       "popup": {
         "enabled": true,
-        "id": "christmas-collection",
-        "headline": "Christmas",
-        "title": "Christmas Collection",
-        "subtitle": "Limited slots • Festive designs • Optional edible photo",
-        "ctaLabel": "View the collection",
+        "id": "christmas-collection-2026",
+        "headline": "Christmas 2026",
+        "title": "Christmas cakes, baked fresh for 23–⁠24 Dec",
+        "subtitle": "Tree Cake, Classic, bento & cupcakes from £25 · Collect in Brampton or local delivery · Limited slots",
+        "ctaLabel": "Choose your Christmas cake",
         "href": "/Products/christmas-collection/",
-        "image": "/assets/img/promo/christmas-sale.webp",
-        "imageAlt": "Christmas Collection promo"
+        "image": "/assets/img/promo/christmas-cakes-cupcakes-festive-table-popup.jpg",
+        "imageAlt": "Christmas Tree Cake, Christmas Classic cake and a box of Christmas cupcakes on a festive table",
+        "validTo": "2026-12-22T12:00:00Z"
       }
     },
     {
