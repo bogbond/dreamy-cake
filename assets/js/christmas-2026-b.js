@@ -220,7 +220,9 @@
       var t = radioVal(k + '_topper'), tPrice = 0;
       if(p.cake && t && t !== 'none'){
         tPrice = TOPPER_PRICE[t] || 0;
-        if(t === 'merry') bits.push('“Merry Christmas” topper (+£5' + (STATE.earlyBird ? ', free if paid by Fri 11 Dec' : '') + ')');
+        // early bird: the "Merry Christmas" topper is free, so it is not added to the total
+        if(t === 'merry' && STATE.earlyBird) tPrice = 0;
+        if(t === 'merry') bits.push('“Merry Christmas” topper (' + (STATE.earlyBird ? 'FREE early-bird offer, if paid by Fri 11 Dec; otherwise +£5' : '+£5') + ')');
         else { var w = form.querySelector('input[name="' + k + '_topper_text"]'); bits.push('Personalised topper' + (w && w.value.trim() ? ' “' + w.value.trim() + '”' : '')); }
       }
       return { text: n + ' × ' + p.name + (bits.length ? ' – ' + bits.join(' – ') : ''), amount: n * (p.price + tPrice), topper: t };
