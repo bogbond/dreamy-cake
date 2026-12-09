@@ -46,6 +46,42 @@
     triggerDelayMs: 6000
   };
 
+  // Pages where the popup must never open by itself. The launcher button stays
+  // available, so a visitor can still open the offer on purpose. Extra paths can
+  // be added per season or in popupDefaults via "excludedPaths" in promo.json.
+  const DEFAULT_EXCLUDED_PATHS = ["/Bespoke-Order/", "/Thank-You/", "/404.html"];
+  // Order and enquiry forms the popup must not cover. The homepage contact form is
+  // deliberately not listed: the homepage keeps the timed popup unless the
+  // visitor starts typing (see formEngaged below).
+  const ORDER_FORM_SELECTOR = "#bespokeOrderForm, form.product-form, #corporateEnquiryForm";
+
+  // Becomes true as soon as the visitor focuses or types in any form field.
+  let formEngaged = false;
+  function noteFormEngagement(e) {
+    const t = e && e.target;
+    if (t && t.closest && t.closest("form")) formEngaged = true;
+  }
+  document.addEventListener("focusin", noteFormEngagement, true);
+  document.addEventListener("input", noteFormEngagement, true);
+  document.addEventListener("change", noteFormEngagement, true);
+
+  function normalizePath(p) {
+    const s = String(p || "").toLowerCase().replace(/index\.html$/, "").replace(/\/+$/, "");
+    return s || "/";
+  }
+
+  function autoOpenBlockedHere(cfg) {
+    const here = normalizePath(window.location.pathname);
+    const extra = Array.isArray(cfg && cfg.excludedPaths) ? cfg.excludedPaths : [];
+    if (DEFAULT_EXCLUDED_PATHS.concat(extra).some(function (p) { return normalizePath(p) === here; })) return true;
+    // Never advertise a page to visitors who are already on it.
+    try {
+      if (cfg && cfg.href && normalizePath(new URL(cfg.href, window.location.origin).pathname) === here) return true;
+    } catch (e) {}
+    if (!(cfg && cfg.autoOpenOnFormPages === true) && document.querySelector(ORDER_FORM_SELECTOR)) return true;
+    return false;
+  }
+
   function safeJsonParse(str, fallback) {
     try { return JSON.parse(str); } catch (e) { return fallback; }
   }
@@ -661,20 +697,24 @@
 
     const delayMs = Math.max(0, Number(cfg.triggerDelayMs || 6000));
 
+    // Auto-open only if the visitor is not filling in a form; otherwise leave
+    // the launcher so the offer stays one tap away without interrupting them.
+    const autoOpen = () => {
+      if (!shouldShow(cfg)) return;
+      if (formEngaged) { showLauncher(launcher, cfg); return; }
+      openPopup(cfg, { launcher });
+    };
+
     waitForFirstEngagement(() => {
       whenVisible(() => {
-        setTimeout(() => {
-          if (!shouldShow(cfg)) return;
-          openPopup(cfg, { launcher });
-        }, delayMs);
+        setTimeout(autoOpen, delayMs);
       });
     });
 
     // Safety fallback: show after 30s if user never interacts
     setTimeout(() => {
       if (document.hidden) return;
-      if (!shouldShow(cfg)) return;
-      openPopup(cfg, { launcher });
+      autoOpen();
     }, 30000);
   }
 
@@ -704,8 +744,9 @@
     });
 
     // Auto-open at most once per cooldown window, but keep a small launcher button
-    // so the promo can be reopened anytime.
-    if (shouldShow(cfg)) {
+    // so the promo can be reopened anytime. Pages with an order form (and the
+    // excluded paths) only get the launcher.
+    if (shouldShow(cfg) && !autoOpenBlockedHere(cfg)) {
       initWithConfig(cfg, launcher);
     } else {
       showLauncher(launcher, cfg);
