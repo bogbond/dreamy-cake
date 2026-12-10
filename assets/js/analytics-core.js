@@ -13,7 +13,18 @@
   var log=[];
   function enqueue(){window.dataLayer.push(arguments);}
   var allowedEvents=['view_item','view_item_list','select_item','section_view','order_click','contact_click','info_chip_click','enquiry_form_view','enquiry_form_start','enquiry_form_step','enquiry_option_select','enquiry_validation_error','enquiry_submit_attempt','enquiry_submit_error','generate_lead','enquiry_handoff','thank_you_view','view_promotion','select_promotion','review_interaction','portfolio_interaction'];
-  var allowedParams=['page_path','page_type','product_slug','form_id','form_type','location','step_name','option_name','option_code','field_group','error_type','provider','contact_method','interaction','section_id','promotion_id','item_list_name','items','item_id','item_name','item_category'];
+  // Internal/test traffic: open any page once with ?dc_test=1 to mark this browser
+  // (GA4 then tags its hits traffic_type=internal for the Internal traffic data
+  // filter); ?dc_test=0 removes the mark.
+  var internalKey='dc_internal_traffic_v1',internal=false;
+  try {
+    var testFlag=new URLSearchParams(location.search).get('dc_test');
+    if(testFlag==='1')localStorage.setItem(internalKey,'1');
+    else if(testFlag==='0')localStorage.removeItem(internalKey);
+    internal=localStorage.getItem(internalKey)==='1';
+  } catch(e){}
+  window.__dc_internal_traffic=internal;
+  var allowedParams=['page_path','page_type','product_slug','form_id','form_type','location','step_name','option_name','option_code','field_group','field_name','error_type','provider','contact_method','interaction','section_id','promotion_id','item_list_name','items','item_id','item_name','item_category'];
   function pathOnly(value){
     try { var u=new URL(value,location.origin); return u.origin===location.origin?u.origin+u.pathname:u.origin+'/'; } catch(e){return '';}
   }
@@ -56,9 +67,13 @@
       if(command==='event'){
         if(allowedEvents.indexOf(name)===-1)return;
         var safe=cleanParams(params);
+        if(internal)safe.traffic_type='internal';
         if(!live){log.push({event:name,params:safe});document.dispatchEvent(new CustomEvent('dc:analytics-debug',{detail:{event:name,params:safe}}));return;}
         enqueue('event',name,safe);
-      } else if(live){enqueue.apply(null,arguments);}
+      } else if(live){
+        if(command==='config'&&internal&&params&&typeof params==='object')params.traffic_type='internal';
+        enqueue.apply(null,arguments);
+      }
     }catch(e){}
   };
   window.dcClearGACookies=function(){

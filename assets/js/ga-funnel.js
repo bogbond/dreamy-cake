@@ -30,13 +30,19 @@
   function formEmit(form,name,params){return emit(name,Object.assign(identify(form),{product_slug:productOf(form)},params||{}));}
   function group(control){
     var name=control.name||'';
+    if(/recipient/.test(name))return 'fulfilment';
     if(/name|email|phone|company/.test(name))return 'contact_details';
-    if(/date|time|event|guest|serving/.test(name))return 'occasion';
+    if(/occasion|date|time|event|guest|serving/.test(name))return 'occasion';
     if(/address|postcode|recipient|delivery|collection|fulfil/.test(name))return 'fulfilment';
     if(/attachment|file|photo|image/.test(name))return 'inspiration_upload';
     if(/message|note|reference|link|design/.test(name))return 'design';
     if(/allerg|diet/.test(name))return 'product_details';
     return 'product_details';
+  }
+  // Developer-defined control name only (e.g. "event_date"), never the value.
+  function fieldName(control){
+    var name=String(control&&control.name||'').toLowerCase().replace(/\[\]$/,'');
+    return /^[a-z][a-z0-9_]{0,39}$/.test(name)?name:'other';
   }
   function start(form){once('start:'+identify(form).form_id,'enquiry_form_start',identify(form));}
   function receipt(form){
@@ -114,7 +120,7 @@
   });
   document.addEventListener('invalid',function(e){
     var form=e.target.closest&&e.target.closest('form');if(!managed(form))return;
-    once('invalid:'+identify(form).form_id+':'+group(e.target),'enquiry_validation_error',Object.assign(identify(form),{field_group:group(e.target),error_type:'invalid_field'}));
+    once('invalid:'+identify(form).form_id+':'+fieldName(e.target),'enquiry_validation_error',Object.assign(identify(form),{field_group:group(e.target),field_name:fieldName(e.target),error_type:e.target.validity&&e.target.validity.valueMissing?'missing':'invalid_field'}));
   },true);
   document.addEventListener('dc:form-status',function(e){
     var d=e.detail||{},form=d.form;if(!managed(form))return;
